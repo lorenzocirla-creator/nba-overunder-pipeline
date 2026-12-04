@@ -82,6 +82,32 @@ def download_full_schedule():
     return df
 
 
+def aggiorna(giorni_prima: int = 3, giorni_dopo: int = 21) -> None:
+    """Riscarica da ESPN solo i giorni vicini e li sostituisce nel calendario: entrano le partite decise
+    durante la stagione (NBA Cup a eliminazione, recuperi) ed escono quelle spostate. Il file scaricato
+    a ottobre non le aveva: il 4/12/2026 i quarti di Cup PHI-ATL e SA-DAL mancavano dalle previsioni."""
+    from pathlib import Path
+    out_path = Path(__file__).parent / "dati" / f"schedule_full_{SEASON_TAG}.csv"
+    vecchio = pd.read_csv(out_path, dtype={"GAME_ID": str})
+    oggi = date.today()
+    giorni = [oggi + timedelta(days=k) for k in range(-giorni_prima, giorni_dopo + 1)
+              if SEASON_START <= oggi + timedelta(days=k) <= SEASON_END]
+    nuove, letti = [], set()
+    for d in giorni:
+        js_ok = get_day_schedule(d)
+        # una risposta vuota può essere un errore di rete: quel giorno resta com'era
+        if js_ok:
+            nuove.extend(js_ok)
+            letti.add(d.strftime("%Y-%m-%d"))
+    tenute = vecchio[~vecchio["GAME_DATE"].isin(letti)]
+    df = pd.concat([tenute, pd.DataFrame(nuove, columns=vecchio.columns)], ignore_index=True)
+    df = df.drop_duplicates("GAME_ID", keep="last").sort_values(["GAME_DATE", "GAME_ID"], ignore_index=True)
+    prima = set(vecchio["GAME_ID"].astype(str))
+    dopo = set(df["GAME_ID"].astype(str))
+    df.to_csv(out_path, index=False)
+    print(f"calendario ESPN: {len(letti)} giorni riletti, {len(dopo - prima)} partite nuove, {len(prima - dopo)} tolte")
+
+
 if __name__ == "__main__":
     df = download_full_schedule()
     print(df.head(10))

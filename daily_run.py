@@ -117,6 +117,7 @@ def main():
     updater_args = [str(ROOT / "data_updater_2526.py")]
     if args.full:
         updater_args.append("--full")
+    optional("Calendario ESPN (giorni vicini)", "aggiorna_calendario.py")
     run("Aggiornamento partite", updater_args)
 
     # 2) Base dataset
