@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import json
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 import pandas as pd
@@ -120,7 +121,9 @@ def scarica_linee_correnti(verbose: bool = True) -> pd.DataFrame:
             continue
 
         righe.append({
-            "GAME_DATE": inizio.astimezone().date().isoformat(),
+            # data americana (come calendario ESPN e previsioni): con l'ora italiana le partite serali
+            # finivano al giorno dopo e la linea non si abbinava (14/12/2026)
+            "GAME_DATE": inizio.astimezone(ZoneInfo("America/New_York")).date().isoformat(),
             "HOME_TEAM": casa,
             "AWAY_TEAM": ospite,
             "RILEVATO_IL": adesso.isoformat(timespec="seconds"),

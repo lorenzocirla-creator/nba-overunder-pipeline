@@ -51,6 +51,10 @@ jobs:
             ULTIMO=$(cat state/last_success.txt 2>/dev/null || echo mai)
             if [ "$ULTIMO" = "$OGGI" ] && [ "$FORZA" != "si" ]; then
               echo "pipeline già completata oggi"
+            elif [ "$(date +%-H)" -lt 9 ] && [ "$FORZA" != "si" ]; then
+              # l'esecuzione di riserva di GitHub può partire con molte ore di ritardo: il 14/12/2026 è
+              # partita alle 2 di notte, senza linee dei bookmaker, e il giro delle 10:30 è stato saltato
+              echo "troppo presto per la pipeline del mattino (prima delle 9): la fa il giro delle 10:30"
             else
               EXTRA=""
               if [ "$ULTIMO" = "mai" ]; then EXTRA="--full"; else
