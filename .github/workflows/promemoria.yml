@@ -1,0 +1,29 @@
+name: promemoria
+
+# Promemoria una tantum nella chat privata Telegram (non nel canale pubblico).
+# Il cron si ripeterebbe ogni anno: il passo controlla l'anno, quindi dopo il 2027 non manda più nulla.
+on:
+  schedule:
+    - cron: "0 9 14 1 *"   # 14 gennaio, 10:00 in Italia
+  workflow_dispatch:
+
+jobs:
+  promemoria:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests
+      - name: Invia
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ "$(date +%Y)" != "2027" ] && [ "${{ github.event_name }}" = "schedule" ]; then echo "promemoria già passato"; exit 0; fi
+          python -c "
+          import telegram
+          telegram.send_message('⏰ <b>Promemoria</b>: è passato un mese di raccolta delle linee sui punti dei giocatori. '
+                                'Chiedi a Claude: \"fai il test sulle linee dei giocatori\" (serve vincere almeno il 53-55%).',
+                                destinazione='privato')"
