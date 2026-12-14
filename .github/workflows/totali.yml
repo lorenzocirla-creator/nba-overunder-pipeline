@@ -17,6 +17,7 @@ on:
         default: "no"
   schedule:
     - cron: "45 9 * * *"
+    - cron: "0 14 * * *"    # linee sui punti dei giocatori (15:00 in Italia; se GitHub ritarda le raccoglie il giro serale)
 
 permissions:
   contents: write
@@ -38,14 +39,17 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
-          MODALITA: ${{ inputs.modalita || 'mattina' }}
+          MODALITA: ${{ inputs.modalita || (github.event.schedule == '0 14 * * *' && 'giocatori') || 'mattina' }}
           FORZA: ${{ inputs.forza || 'no' }}
           TZ: Europe/Rome
         run: |
           mkdir -p logs state
-          if [ "$MODALITA" = "sera" ]; then
+          if [ "$MODALITA" = "giocatori" ]; then
+            python giocatori_linee.py || true
+          elif [ "$MODALITA" = "sera" ]; then
             python mercato.py
             python sera.py
+            python giocatori_linee.py || true   # riserva: una sola raccolta per serata, salta se già fatta
           else
             OGGI=$(date +%Y-%m-%d)
             ULTIMO=$(cat state/last_success.txt 2>/dev/null || echo mai)
@@ -77,4 +81,4 @@ jobs:
             git pull -q --rebase && git push -q
           fi
         env:
-          MODALITA: ${{ inputs.modalita || 'mattina' }}
+          MODALITA: ${{ inputs.modalita || (github.event.schedule == '0 14 * * *' && 'giocatori') || 'mattina' }}
